@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEW YEAR COUNTDOWN ZENITH - GLOBAL BOSS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=JetBrains+Mono:wght@800&family=Turret+Road:wght@200;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/endless-boss-battle" rel="stylesheet">
+    
+    <style>
+        :root {
+            --boss-red: #ff0000;
+            --boss-white: #ffffff;
+            --ph-gold: #ffcc00;
+            --glow-red: 0 0 10px rgba(255, 0, 0, 0.8), 0 0 20px rgba(255, 0, 0, 0.5);
+            --boss-green: #00ff00;
+            --green-glow: 0 0 15px rgba(0, 255, 0, 1), 0 0 30px rgba(0, 255, 0, 0.6);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+        }
+
+        #resolution-scaler {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 1920px; 
+            height: 1080px; 
+            transform-origin: center center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- VIDEO CONTAINER --- */
+        #video-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 50;
+            display: none;
+            background: #000;
+        }
+        #epic-video {
+            width: 100%; height: 100%;
+            object-fit: cover;
+        }
+
+        /* --- ROLLING DIGIT CORE STYLES --- */
+        .digit-container { 
+            position: relative; 
+            width: 0.62em; 
+            height: 1em; 
+            overflow: hidden; 
+            display: inline-block; 
+            transition: 0.2s; 
+        }
+        
+        .digit-container.moving { 
+            color: var(--boss-green) !important; 
+            text-shadow: var(--green-glow) !important; 
+        }
+        
+        .digit-strip { 
+            position: absolute; 
+            left: 0; 
+            top: 0; 
+            transition: transform 0.45s cubic-bezier(.2,.9,.2,1); 
+            width: 100%;
+        }
+        
+        .digit-strip span { 
+            display: block; 
+            height: 1em; 
+            line-height: 1em; 
+            text-align: center; 
+            font-family: inherit;
+        }
+
+        @keyframes textGlitch {
+            0% { transform: translate(0); text-shadow: var(--glow-red); }
+            2% { transform: translate(-2px, 1px); text-shadow: 2px 0 red, -2px 0 blue; }
+            4% { transform: translate(2px, -1px); text-shadow: -2px 0 red, 2px 0 blue; }
+            6% { transform: translate(0); }
+            100% { transform: translate(0); }
+        }
+
+        #zen-wrap {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 9999; pointer-events: none; display: none;
+        }
+        .zen-slice {
+            position: absolute; width: 100%; height: 100%;
+            background: var(--boss-red);
+            transition: transform 0.6s cubic-bezier(0.85, 0, 0.15, 1);
+        }
+        #slice-left { clip-path: polygon(0 0, 100% 0, 0 100%); transform: translate(-100%, -100%); }
+        #slice-right { clip-path: polygon(100% 0, 100% 100%, 0 100%); transform: translate(100%, 100%); }
+        
+        #zen-wrap.active #slice-left, #zen-wrap.active #slice-right { transform: translate(0, 0); }
+        
+        .zen-message {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-family: 'Endless Boss Battle', sans-serif; 
+            font-weight: 900;
+            font-size: 12vw; color: var(--boss-white); text-transform: uppercase;
+            opacity: 0; z-index: 10000; text-align: center; white-space: nowrap;
+        }
+        #zen-wrap.active .zen-message { animation: zenTextIn 0.8s 0.3s forwards; }
+        #zen-wrap.flicker { animation: zenFlicker 0.06s infinite; }
+
+        @keyframes zenTextIn {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(2); filter: blur(20px); }
+            30% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0px); }
+            70% { opacity: 1; transform: translate(-50%, -50%) scale(0.9); filter: blur(0px); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); filter: blur(10px); }
+        }
+        @keyframes zenFlicker {
+            0% { filter: invert(0); }
+            50% { filter: invert(1); }
+            100% { filter: invert(0); }
+        }
+
+        .header-exit-disintegrate {
+            animation: disintegrate 0.6s forwards cubic-bezier(0.6, -0.28, 0.735, 0.045);
+        }
+
+        @keyframes disintegrate {
+            0% { transform: scale(1); filter: blur(0) brightness(1); opacity: 1; }
+            20% { transform: translate(-10px, 5px) skewX(20deg); filter: brightness(2); }
+            100% { transform: scale(0.3) translateY(-100px); filter: blur(40px) brightness(5); opacity: 0; }
+        }
+
+        .epic-ready-banner {
+            display: none;
+            font-family: 'Endless Boss Battle', sans-serif;
+            font-size: 8rem;
+            color: #fff;
+            text-align: center;
+            text-shadow: 0 0 20px var(--boss-red), 0 0 40px var(--boss-red);
+            animation: readySlam 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+                        readyVibrate 0.1s infinite,
+                        readyNeon 1.5s infinite alternate;
+        }
+
+        @keyframes readySlam {
+            0% { transform: scale(10); opacity: 0; filter: blur(50px); }
+            100% { transform: scale(1); opacity: 1; filter: blur(0); }
+        }
+
+        @keyframes readyVibrate {
+            0% { transform: translate(2px, 2px) rotate(0deg); }
+            25% { transform: translate(-2px, -2px) rotate(1deg); }
+            50% { transform: translate(2px, -2px) rotate(-1deg); }
+            75% { transform: translate(-2px, 2px) rotate(0deg); }
+            100% { transform: translate(2px, 2px) rotate(1deg); }
+        }
+
+        @keyframes readyNeon {
+            from { text-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000, 0 0 30px #ffffff; }
+            to { text-shadow: 0 0 30px #ff0000, 0 0 60px #ff0000, 0 0 100px #ffffff; }
+        }
+
+        #canvas, #wipe-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #canvas { z-index: 1; }
+        #wipe-canvas { z-index: 100; pointer-events: none; }
+
+        .tz-control {
+            position: absolute; top: 20px; right: 20px; z-index: 110;
+            pointer-events: auto; background: #000;
+            border: 2px solid var(--boss-red); padding: 5px 10px;
+            box-shadow: 0 0 15px rgba(255,0,0,0.4);
+        }
+        #tz-select {
+            background: #000; color: #fff; border: none;
+            font-family: 'JetBrains Mono'; font-weight: 800; outline: none;
+            cursor: pointer; font-size: 0.9rem;
+        }
+
+        .wrapper {
+            position: relative; z-index: 10;
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: space-between; align-items: center;
+            padding: 40px 0;
+            background: radial-gradient(circle, rgba(255,0,0,0.05) 0%, rgba(0,0,0,0.95) 100%);
+            pointer-events: none; box-sizing: border-box;
+        }
+
+        .top-header {
+            font-family: 'Orbitron', sans-serif;
+            text-align: center; letter-spacing: -2px;
+            text-transform: uppercase; font-size: 4rem;
+            font-weight: 900; color: var(--boss-white);
+            -webkit-text-stroke: 1px var(--boss-red);
+            text-shadow: 4px 4px 0px var(--boss-red);
+        }
+
+        #happy-new-year {
+            display: none; 
+            font-family: 'Endless Boss Battle', sans-serif;
+            font-size: 10rem;
+            font-weight: 900; color: var(--ph-gold);
+            text-shadow: 0 0 50px var(--boss-red), 8px 8px 0px #000;
+            animation: bossShake 0.1s infinite;
+        }
+
+        .countdown-container { display: flex; justify-content: center; gap: 20px; width: 100%; }
+        .unit-box { display: flex; flex-direction: column; align-items: center; }
+
+        .number {
+            font-family: 'Endless Boss Battle', sans-serif;
+            font-size: 22rem;
+            font-weight: 900; line-height: 0.8; color: var(--boss-white);
+            -webkit-text-stroke: 3px #000;
+            text-shadow: 8px 8px 0px var(--boss-red), 15px 15px 30px rgba(255,0,0,0.5);
+            display: inline-block;
+        }
+
+        .pulse-anim { animation: bossImpact 0.4s cubic-bezier(0.1, 0.9, 0.2, 1); }
+
+        @keyframes bossImpact {
+            0% { transform: scale(1.3) skewX(-10deg); color: var(--boss-red); filter: brightness(2); }
+            100% { transform: scale(1) skewX(-10deg); color: var(--boss-white); filter: brightness(1); }
+        }
+
+        .label {
+            font-size: 2rem; text-transform: uppercase;
+            font-weight: 900; letter-spacing: -1px; margin-top: 5px;
+            color: var(--boss-white); background: var(--boss-red);
+            padding: 0 15px; transform: skewX(-15deg);
+        }
+
+        .bottom-footer {
+            width: 95%; display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 20px; font-family: 'JetBrains Mono', monospace; padding-bottom: 20px;
+        }
+
+        .data-item { 
+            background: rgba(255,255,255,0.05); padding: 20px; 
+            border-left: 10px solid var(--boss-red); backdrop-filter: blur(5px);
+            position: relative; overflow: hidden;
+            display: flex;
+            flex-direction: column; 
+            justify-content: center;
+        }
+        .data-item::after {
+            content: "";
+            position: absolute; top: 0; left: -100%;
+            width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transform: skewX(-20deg);
+            animation: shimmer 3s infinite;
+        }
+        @keyframes shimmer {
+            0% { left: -100%; }
+            30% { left: 150%; }
+            100% { left: 150%; }
+        }
+
+        .data-label { 
+            font-size: 1.2rem; 
+            color: var(--boss-red); 
+            font-weight: 900; 
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .data-value { 
+            font-size: 1.8rem;
+            color: #fff; 
+            font-weight: 800; 
+            margin-top: 10px; 
+            text-shadow: var(--glow-red);
+            display: flex;
+        }
+
+        .progress-container {
+            grid-column: span 3; background: #222; height: 30px;
+            border: 4px solid #fff; position: relative;
+        }
+
+        #progress-bar {
+            height: 100%; width: 0%;
+            background-color: var(--boss-red);
+            background: linear-gradient(90deg, #660000, #ff0000, var(--ph-gold));
+            box-shadow: 0 0 20px var(--boss-red);
+        }
+
+        @keyframes bossShake {
+            0% { transform: translate(2px, 2px); }
+            50% { transform: translate(-2px, -2px); }
+            100% { transform: translate(2px, -2px); }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="D:/My Website 2/New folder/3 HOUR CHILLSYNTH RETRO MUSIC SOUNDTRACK.MP3" type="audio/mpeg">
+    </audio>
+
+    <div id="resolution-scaler">
+        <div id="video-overlay">
+            <video id="epic-video" src="D:/My Website 2/New folder/NEW YEAAR COUNTDOWN 2026 FINAL ONE!.mp4"></video>
+        </div>
+
+        <div id="zen-wrap">
+            <div class="zen-slice" id="slice-left"></div>
+            <div class="zen-slice" id="slice-right"></div>
+            <div class="zen-message" id="zen-text">ZEN NUMBERS</div>
+        </div>
+
+        <canvas id="canvas"></canvas>
+        <canvas id="wipe-canvas"></canvas>
+
+        <div class="tz-control">
+            <select id="tz-select"></select>
+        </div>
+
+        <div class="wrapper">
+            <div id="header-zone">
+                <div class="top-header" id="main-header">COUNTDOWN TO 2026</div>
+                <div class="epic-ready-banner" id="ready-banner">...READY...</div>
+            </div>
+            
+            <div id="happy-new-year">NEW YEAR CELEBRATION ACTIVE</div>
+            
+            <div class="countdown-container" id="main-timer">
+                <div class="unit-box" id="d-box"><span class="number" id="d-val">0</span><span class="label" id="d-lbl">DAYS</span></div>
+                <div class="unit-box" id="h-box"><span class="number" id="h-val">00</span><span class="label" id="h-lbl">HOURS</span></div>
+                <div class="unit-box" id="m-box"><span class="number" id="m-val">00</span><span class="label" id="m-lbl">MINS</span></div>
+                <div class="unit-box" id="s-box"><span class="number" id="s-val">00</span><span class="label" id="s-lbl">SECS</span></div>
+            </div>
+
+            <div class="bottom-footer">
+                <div class="data-item">
+                    <span class="data-label" id="loc-label">LOCATION: PHILIPPINES</span>
+                    <span class="data-value" id="current-datetime">--</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">SYSTEM_CALENDAR</span>
+                    <span class="data-value" id="week-day-info">--</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">PERCENTAGE_YEAR_PROGRESS</span>
+                    <span class="data-value" id="progress-pct">0.000000%</span>
+                </div>
+                <div class="progress-container">
+                    <div id="progress-bar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- MUSIC SYNC & FADE ENGINE ---
+        const music = document.getElementById('bg-music');
+        const THREE_HOURS_IN_SECONDS = 3 * 60 * 60;
+        let fadeInterval = null;
+
+        function fadeMusic(targetVolume, duration) {
+            if (fadeInterval) clearInterval(fadeInterval);
+            const step = (targetVolume - music.volume) / (duration / 50);
+            fadeInterval = setInterval(() => {
+                music.volume = Math.max(0, Math.min(1, music.volume + step));
+                if (Math.abs(music.volume - targetVolume) < 0.02) {
+                    music.volume = targetVolume;
+                    clearInterval(fadeInterval);
+                }
+            }, 50);
+        }
+
+        function syncMusic() {
+            const now = new Date();
+            const secondsToday = (now.getHours() * 3600) + (now.getMinutes() * 60) + now.getSeconds();
+            const syncTime = secondsToday % THREE_HOURS_IN_SECONDS;
+            if (Math.abs(music.currentTime - syncTime) > 2) {
+                music.currentTime = syncTime;
+            }
+        }
+
+        document.body.addEventListener('click', () => {
+            if (music.paused) {
+                syncMusic();
+                music.volume = 1.0;
+                music.play();
+            }
+        }, { once: true });
+
+        setInterval(syncMusic, 10000);
+
+        // --- CORE SYSTEM CODE ---
+        const scaler = document.getElementById('resolution-scaler');
+        function autoFit() {
+            const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            scaler.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        }
+        window.addEventListener('resize', autoFit);
+        autoFit();
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const wCanvas = document.getElementById('wipe-canvas');
+        const wCtx = wCanvas.getContext('2d');
+        const zenWrap = document.getElementById('zen-wrap');
+        const mainHeader = document.getElementById('main-header');
+        const readyBanner = document.getElementById('ready-banner');
+        const videoOverlay = document.getElementById('video-overlay');
+        const epicVideo = document.getElementById('epic-video');
+        const zenText = document.getElementById('zen-text');
+
+        const tZones = [
+            {n:"Kiritimati Islands", id:"Pacific/Kiritimati", off:14},
+            {n:"Apia", id:"Pacific/Samoa", off:13},
+            {n:"Chatham Islands", id:"Pacific/Chatham", off:12.75},
+            {n:"New Zealand", id:"Pacific/Auckland", off:12},
+            {n:"Solomon Islands", id:"Pacific/Guadalcanal", off:11},
+            {n:"Lord Howe Island", id:"Australia/Lord_Howe", off:10.5},
+            {n:"Australia (QLD)", id:"Australia/Brisbane", off:10},
+            {n:"Australia (NT)", id:"Australia/Darwin", off:9.5},
+            {n:"Japan", id:"Asia/Tokyo", off:9},
+            {n:"Australia (Eucla)", id:"Australia/Eucla", off:8.75},
+            {n:"Philippines", id:"Asia/Manila", off:8},
+            {n:"Thailand", id:"Asia/Bangkok", off:7},
+            {n:"Myanmar", id:"Asia/Yangon", off:6.5},
+            {n:"Bangladesh", id:"Asia/Dhaka", off:6},
+            {n:"Nepal", id:"Asia/Kathmandu", off:5.75},
+            {n:"India", id:"Asia/Kolkata", off:5.5},
+            {n:"Pakistan", id:"Asia/Karachi", off:5},
+            {n:"Afghanistan", id:"Asia/Kabul", off:4.5},
+            {n:"UAE", id:"Asia/Dubai", off:4},
+            {n:"Iran", id:"Asia/Tehran", off:3.5},
+            {n:"Saudi Arabia", id:"Asia/Riyadh", off:3},
+            {n:"Egypt", id:"Africa/Cairo", off:2},
+            {n:"France", id:"Europe/Paris", off:1},
+            {n:"United Kingdom", id:"Europe/London", off:0},
+            {n:"Cape Verde", id:"Atlantic/Cape_Verde", off:-1},
+            {n:"South Georgia (UK)", id:"Atlantic/South_Georgia", off:-2},
+            {n:"Argentina", id:"America/Argentina/Buenos_Aires", off:-3},
+            {n:"Newfoundland", id:"America/St_Johns", off:-3.5},
+            {n:"Venezuela", id:"America/Caracas", off:-4},
+            {n:"Colombia", id:"America/Bogota", off:-5},
+            {n:"Mexico Central", id:"America/Mexico_City", off:-6},
+            {n:"Canada Mountain (AB)", id:"America/Edmonton", off:-7},
+            {n:"USA Pacific (CA)", id:"America/Los_Angeles", off:-8},
+            {n:"Alaska", id:"America/Anchorage", off:-9},
+            {n:"Marquesas Islands", id:"Pacific/Marquesas", off:-9.5},
+            {n:"Hawaii", id:"Pacific/Honolulu", off:-10},
+            {n:"Niue", id:"Pacific/Niue", off:-11},
+            {n:"Baker Island", id:"Etc/GMT+12", off:-12}
+        ];
+
+        let activeTzIndex = 10; 
+        let isTransitioning = false;
+        let isReadyState = false;
+        let videoPlayed = false;
+
+        const tzSelect = document.getElementById('tz-select');
+        tZones.forEach((tz, i) => {
+            let opt = new Option(`${tz.n}`, i);
+            if(tz.n === "Philippines") { activeTzIndex = i; opt.selected = true; }
+            tzSelect.add(opt);
+        });
+
+        tzSelect.onchange = (e) => triggerWipe(parseInt(e.target.value));
+
+        function triggerWipe(newIdx, text = "ZEN NUMBERS") {
+            if(isTransitioning) return;
+            isTransitioning = true;
+            zenText.innerText = text;
+            zenWrap.style.display = 'block';
+            setTimeout(() => zenWrap.classList.add('active'), 10);
+            setTimeout(() => {
+                if(newIdx !== null) {
+                    activeTzIndex = newIdx;
+                    tzSelect.value = newIdx;
+                }
+                zenWrap.classList.add('flicker');
+                isReadyState = false;
+                mainHeader.style.display = 'block';
+                mainHeader.classList.remove('header-exit-disintegrate');
+                readyBanner.style.display = 'none';
+                rollCaches = {};
+            }, 600);
+            setTimeout(() => { zenWrap.classList.remove('active', 'flicker'); }, 1400);
+            setTimeout(() => { zenWrap.style.display = 'none'; isTransitioning = false; }, 2000);
+        }
+
+        function triggerVideoTransition() {
+            videoPlayed = true;
+            fadeMusic(0, 1000); // Fade to mute over 1 second
+            triggerWipe(null, "SHOWTIME");
+            setTimeout(() => {
+                videoOverlay.style.display = 'block';
+                epicVideo.play();
+            }, 600);
+        }
+
+        epicVideo.onended = () => {
+            triggerWipe(null, "RETURNING");
+            fadeMusic(1.0, 500); // Fade back in immediately over 0.5 seconds
+            setTimeout(() => {
+                videoOverlay.style.display = 'none';
+            }, 600);
+        };
+
+        let rollCaches = {}; 
+        function updateRollingElement(elementId, valueStr) {
+            const container = document.getElementById(elementId);
+            if (!rollCaches[elementId] || rollCaches[elementId].length !== valueStr.length) {
+                container.innerHTML = "";
+                rollCaches[elementId] = [];
+                for (let ch of valueStr) {
+                    const div = document.createElement("div");
+                    if (/\d/.test(ch)) {
+                        div.className = "digit-container";
+                        const strip = document.createElement("div");
+                        strip.className = "digit-strip";
+                        for (let i = 0; i < 10; i++) strip.innerHTML += `<span>${i}</span>`;
+                        div.appendChild(strip);
+                        rollCaches[elementId].push({ type: 'digit', strip, container: div, lastVal: ch, settleTimer: null });
+                    } else {
+                        div.className = "static-char";
+                        div.textContent = ch;
+                        rollCaches[elementId].push({ type: 'static', el: div });
+                    }
+                    container.appendChild(div);
+                }
+            }
+            valueStr.split('').forEach((ch, i) => {
+                const item = rollCaches[elementId][i];
+                if (item && item.type === 'digit') {
+                    if (ch !== item.lastVal) {
+                        item.container.classList.add('moving');
+                        item.lastVal = ch;
+                        clearTimeout(item.settleTimer);
+                        item.settleTimer = setTimeout(() => {
+                            item.container.classList.remove('moving');
+                        }, 100);
+                    }
+                    item.strip.style.transform = `translateY(-${ch}em)`;
+                }
+            });
+        }
+
+        let fireworks = [], particles = [];
+        let lastVals = { s: -1, m: -1, h: -1, d: -1 };
+        let displayedPct = 0;
+
+        function resize() { canvas.width = wCanvas.width = 1920; canvas.height = wCanvas.height = 1080; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function updateDisplay() {
+            const now = new Date();
+            const zone = tZones[activeTzIndex];
+            const targetNY = Date.UTC(2026, 0, 1, 0, 0, 0) - (zone.off * 3600000);
+            const diff = targetNY - now.getTime();
+            const isCeleb = diff <= 0;
+            const time = Math.abs(diff);
+
+            if (isCeleb && time >= 60000 && !isTransitioning) triggerWipe((activeTzIndex + 1) % tZones.length);
+
+            if (!isCeleb && diff <= 64000 && diff > 63000 && !videoPlayed) {
+                triggerVideoTransition();
+            }
+
+            if (isCeleb) {
+                document.getElementById('happy-new-year').style.display = 'block';
+                document.getElementById('main-timer').style.display = 'none';
+                mainHeader.innerText = `HAPPY NEW YEAR ${zone.n.toUpperCase()}`;
+                mainHeader.style.display = 'block';
+                readyBanner.style.display = 'none';
+                videoPlayed = false; 
+            } else {
+                document.getElementById('happy-new-year').style.display = 'none';
+                document.getElementById('main-timer').style.display = 'flex';
+                
+                if (diff <= 120000 && !isReadyState) {
+                    isReadyState = true;
+                    mainHeader.classList.add('header-exit-disintegrate');
+                    setTimeout(() => { mainHeader.style.display = 'none'; readyBanner.style.display = 'block'; }, 600);
+                } else if (diff > 120000) {
+                    isReadyState = false;
+                    mainHeader.style.display = 'block';
+                    mainHeader.classList.remove('header-exit-disintegrate');
+                    readyBanner.style.display = 'none';
+                    mainHeader.innerText = `${zone.n.toUpperCase()} : COUNTDOWN TO 2026`;
+                }
+            }
+
+            const s = Math.floor(time / 1000) % 60;
+            const m = Math.floor(time / 60000) % 60;
+            const h = Math.floor(time / 3600000) % 24;
+            const d = Math.floor(time / 86400000);
+            const current = { s, m, h, d };
+
+            document.getElementById('d-box').style.display = (d > 0) ? 'flex' : 'none';
+            document.getElementById('h-box').style.display = (h > 0 || d > 0) ? 'flex' : 'none';
+            document.getElementById('m-box').style.display = (m > 0 || h > 0 || d > 0) ? 'flex' : 'none';
+
+            ['d', 'h', 'm', 's'].forEach(u => {
+                const valStr = (u === 'd') ? current[u].toString() : current[u].toString().padStart(2, '0');
+                const el = document.getElementById(`${u}-val`);
+                if (el.innerText !== valStr) {
+                    el.innerText = valStr;
+                    const word = (u==='d'?'DAY':u==='h'?'HOUR':u==='m'?'MIN':'SEC');
+                    document.getElementById(`${u}-lbl`).innerText = current[u] === 1 ? word : word + 'S';
+                    el.classList.remove('pulse-anim'); void el.offsetWidth; el.classList.add('pulse-anim');
+                    lastVals[u] = current[u];
+                }
+            });
+
+            const dateOpts = { timeZone: zone.id, month: 'long', day: 'numeric', year: 'numeric' };
+            const timeOpts = { timeZone: zone.id, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            let dateStr = now.toLocaleDateString('en-US', dateOpts);
+            const dayNum = now.toLocaleDateString('en-US', {timeZone: zone.id, day: 'numeric'});
+            let suffix = "th";
+            if (dayNum == 1 || dayNum == 21 || dayNum == 31) suffix = "st";
+            else if (dayNum == 2 || dayNum == 22) suffix = "nd";
+            else if (dayNum == 3 || dayNum == 23) suffix = "rd";
+            dateStr = dateStr.replace(dayNum, dayNum + suffix);
+            document.getElementById('current-datetime').innerText = `${dateStr} ${now.toLocaleTimeString('en-US', timeOpts)}`;
+            document.getElementById('loc-label').innerText = `LOCATION: ${zone.n.toUpperCase()}`;
+            
+            const utcNow = now.getTime() + (now.getTimezoneOffset() * 60000);
+            const targetNow = new Date(utcNow + (3600000 * zone.off));
+            const start = new Date(targetNow.getFullYear(), 0, 0);
+            const doy = Math.floor((targetNow - start) / 86400000); 
+            document.getElementById('week-day-info').innerText = `Week ${Math.ceil(doy/7)} / Day ${doy}`;
+            
+            const startOfYear = Date.UTC(2025, 0, 1, 0, 0, 0) - (zone.off * 3600000);
+            const targetPct = Math.min(100, ((now.getTime() - startOfYear) / (targetNY - startOfYear)) * 100);
+            displayedPct += (targetPct - displayedPct) * 0.15;
+            updateRollingElement('progress-pct', displayedPct.toFixed(6) + '%');
+            document.getElementById('progress-bar').style.width = targetPct + '%';
+
+            if (Math.random() < (isCeleb ? 0.3 : 0.01)) createFirework();
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.vel = { x: (Math.random()-0.5)*15, y: (Math.random()-0.5)*15 };
+                this.alpha = 1;
+            }
+            draw() { ctx.globalAlpha = this.alpha; ctx.fillStyle = this.color; ctx.fillRect(this.x, this.y, 3, 3); }
+            update() { this.x += this.vel.x; this.y += this.vel.y; this.alpha -= 0.02; }
+        }
+
+        function createFirework() {
+            fireworks.push({ x: Math.random()*1920, y: 1080, targetY: Math.random()*540, color: Math.random() > 0.5 ? '#ff0000' : '#fff' });
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'; ctx.fillRect(0, 0, 1920, 1080);
+            fireworks.forEach((f, i) => {
+                f.y -= 15; ctx.fillStyle = f.color; ctx.fillRect(f.x, f.y, 4, 15);
+                if (f.y <= f.targetY) {
+                    for(let j=0; j<40; j++) particles.push(new Particle(f.x, f.y, f.color));
+                    fireworks.splice(i, 1);
+                }
+            });
+            particles.forEach((p, i) => { p.update(); p.draw(); if (p.alpha <= 0) particles.splice(i, 1); });
+            updateDisplay(); requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
